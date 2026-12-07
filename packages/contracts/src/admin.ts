@@ -54,6 +54,20 @@ export const UpsertAiModel = z.object({
 });
 export type UpsertAiModel = z.infer<typeof UpsertAiModel>;
 
+/** Dạng trả về FE. Giá là number (Prisma Decimal được chuyển ở API). */
+export const AiModelView = z.object({
+  id: z.string().uuid(),
+  providerId: z.string().uuid(),
+  modelId: z.string(),
+  tier: ModelTier,
+  costInPer1m: z.number(),
+  costOutPer1m: z.number(),
+  contextWindow: z.number().int(),
+  supportsStructuredOutput: z.boolean(),
+  enabled: z.boolean(),
+});
+export type AiModelView = z.infer<typeof AiModelView>;
+
 export const TaskName = z.enum([
   'intent',
   'sql_generate',
@@ -63,6 +77,16 @@ export const TaskName = z.enum([
   'summarize',
 ]);
 export type TaskName = z.infer<typeof TaskName>;
+
+/** Tier mặc định theo task — spec mục "AI provider, model và model routing", Lớp 3. */
+export const TASK_DEFAULT_TIER: Record<TaskName, ModelTier> = {
+  intent: 'fast',
+  sql_generate: 'strong',
+  sql_repair: 'strong',
+  plan_deep: 'strong',
+  chart_pick: 'fast',
+  summarize: 'fast',
+};
 
 export const TaskRouting = z.object({
   task: TaskName,

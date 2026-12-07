@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
+  AiModelView,
   AiProviderView,
   ConnectionTestResult,
   CreateAiProvider,
@@ -105,11 +106,12 @@ export class AdminAiService {
 
   // ── Model ──
 
-  listModels(): Promise<AiModel[]> {
-    return this.prisma.aiModel.findMany({ orderBy: [{ providerId: 'asc' }, { modelId: 'asc' }] });
+  async listModels(): Promise<AiModelView[]> {
+    const rows = await this.prisma.aiModel.findMany({ orderBy: [{ providerId: 'asc' }, { modelId: 'asc' }] });
+    return rows.map(toModelView);
   }
 
-  async upsertModel(actorId: string, input: UpsertAiModel): Promise<AiModel> {
+  async upsertModel(actorId: string, input: UpsertAiModel): Promise<AiModelView> {
     await this.mustFindProvider(input.providerId);
     const row = await this.prisma.aiModel.upsert({
       where: { providerId_modelId: { providerId: input.providerId, modelId: input.modelId } },
@@ -117,7 +119,7 @@ export class AdminAiService {
       update: input,
     });
     await this.audit(actorId, 'ai_model.upsert', { id: row.id, modelId: row.modelId, tier: row.tier });
-    return row;
+    return toModelView(row);
   }
 
   async deleteModel(actorId: string, id: string): Promise<void> {
@@ -184,5 +186,20 @@ function toView(p: AiProvider): AiProviderView {
     keyHint: p.keyHint,
     isLocal: p.isLocal,
     enabled: p.enabled,
+  };
+}
+
+/** Prisma Decimal → number: JSON của Decimal là chuỗi, FE cần số. */
+export function toModelView(m: AiModel): AiModelView {
+  return {
+    id: m.id,
+    providerId: m.providerId,
+    modelId: m.modelId,
+    tier: m.tier,
+    costInPer1m: m.costInPer1m.toNumber(),
+    costOutPer1m: m.costOutPer1m.toNumber(),
+    contextWindow: m.contextWindow,
+    supportsStructuredOutput: m.supportsStructuredOutput,
+    enabled: m.enabled,
   };
 }
