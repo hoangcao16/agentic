@@ -1,0 +1,188 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type {
+  AiProviderView,
+  ConnectionTestResult,
+  CreateAiProvider,
+  TaskName,
+  TaskRouting,
+  UpdateAiProvider,
+  UpsertAiModel,
+} from '@arp/contracts';
+import type { AiModel, AiProvider } from '@prisma/client';
+import { keyHint } from '../common/crypto/secret-box';
+import { SecretBoxService } from '../common/crypto/secret-box.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { AiSdkModelCaller } from '../ai/ai-sdk';
+import { safeErrorMessage } from '../ai/model-router';
+
+const TEST_TIMEOUT_MS = 10_000;
+
+/** Trang Settings (chỉ admin): provider, model, routing theo task. Mọi thay đổi ghi audit log. */
+@Injectable()
+export class AdminAiService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly secrets: SecretBoxService,
+    private readonly caller: AiSdkModelCaller,
+  ) {}
+
+  // ── Provider ──
+
+  async listProviders(): Promise<AiProviderView[]> {
+    const rows = await this.prisma.aiProvider.findMany({ orderBy: { createdAt: 'asc' } });
+    return rows.map(toView);
+  }
+
+  async createProvider(actorId: string, input: CreateAiProvider): Promise<AiProviderView> {
+    const row = await this.prisma.aiProvider.create({
+      data: {
+        name: input.name,
+        type: input.type,
+        baseUrl: input.baseUrl ?? null,
+        encryptedKey: this.secrets.encrypt(input.apiKey),
+        keyHint: keyHint(input.apiKey),
+        isLocal: input.isLocal,
+      },
+    });
+    await this.audit(actorId, 'ai_provider.create', { id: row.id, type: row.type, name: row.name });
+    return toView(row);
+  }
+
+  async updateProvider(actorId: string, id: string, input: UpdateAiProvider): Promise<AiProviderView> {
+    await this.mustFindProvider(id);
+    const row = await this.prisma.aiProvider.update({
+      where: { id },
+      data: {
+        name: input.name,
+        baseUrl: input.baseUrl,
+        enabled: input.enabled,
+        ...(input.apiKey
+          ? { encryptedKey: this.secrets.encrypt(input.apiKey), keyHint: keyHint(input.apiKey) }
+          : {}),
+      },
+    });
+    await this.audit(actorId, 'ai_provider.update', {
+      id,
+      fields: Object.keys(input).filter((k) => k !== 'apiKey'),
+      keyRotated: !!input.apiKey,
+    });
+    return toView(row);
+  }
+
+  async deleteProvider(actorId: string, id: string): Promise<void> {
+    await this.mustFindProvider(id);
+    await this.prisma.aiProvider.delete({ where: { id } });
+    await this.audit(actorId, 'ai_provider.delete', { id });
+  }
+
+  /** Gọi một request nhỏ tới model đầu tiên của provider (hoặc modelId chỉ định). */
+  async testProvider(id: string, modelId?: string): Promise<ConnectionTestResult> {
+    const provider = await this.mustFindProvider(id);
+    const model = await this.prisma.aiModel.findFirst({
+      where: { providerId: id, ...(modelId ? { modelId } : {}) },
+    });
+    if (!model) throw new BadRequestException('Thêm ít nhất một model cho provider này trước khi test');
+
+    const started = Date.now();
+    try {
+      await this.caller.ping(
+        {
+          id: model.id,
+          modelId: model.modelId,
+          providerId: provider.id,
+          providerType: provider.type,
+          isLocal: provider.isLocal,
+          costInPer1m: 0,
+          costOutPer1m: 0,
+        },
+        AbortSignal.timeout(TEST_TIMEOUT_MS),
+      );
+      return { ok: true, latencyMs: Date.now() - started };
+    } catch (err) {
+      return { ok: false, latencyMs: Date.now() - started, error: safeErrorMessage(err) };
+    }
+  }
+
+  // ── Model ──
+
+  listModels(): Promise<AiModel[]> {
+    return this.prisma.aiModel.findMany({ orderBy: [{ providerId: 'asc' }, { modelId: 'asc' }] });
+  }
+
+  async upsertModel(actorId: string, input: UpsertAiModel): Promise<AiModel> {
+    await this.mustFindProvider(input.providerId);
+    const row = await this.prisma.aiModel.upsert({
+      where: { providerId_modelId: { providerId: input.providerId, modelId: input.modelId } },
+      create: input,
+      update: input,
+    });
+    await this.audit(actorId, 'ai_model.upsert', { id: row.id, modelId: row.modelId, tier: row.tier });
+    return row;
+  }
+
+  async deleteModel(actorId: string, id: string): Promise<void> {
+    const inUse = await this.prisma.taskRouting.count({
+      where: { OR: [{ primaryModelId: id }, { fallbackModelIds: { has: id } }] },
+    });
+    if (inUse > 0) throw new BadRequestException('Model đang được dùng trong routing, gỡ khỏi routing trước');
+    await this.prisma.aiModel.delete({ where: { id } });
+    await this.audit(actorId, 'ai_model.delete', { id });
+  }
+
+  // ── Routing ──
+
+  async listRouting(): Promise<TaskRouting[]> {
+    const rows = await this.prisma.taskRouting.findMany({ orderBy: [{ task: 'asc' }] });
+    return rows.map((r) => ({
+      task: r.task as TaskName,
+      projectId: r.projectId,
+      primaryModelId: r.primaryModelId,
+      fallbackModelIds: r.fallbackModelIds,
+    }));
+  }
+
+  async putRouting(actorId: string, input: TaskRouting): Promise<TaskRouting> {
+    const ids = [input.primaryModelId, ...input.fallbackModelIds];
+    const found = await this.prisma.aiModel.count({ where: { id: { in: ids } } });
+    if (found !== new Set(ids).size) throw new BadRequestException('Có model không tồn tại trong routing');
+
+    const existing = await this.prisma.taskRouting.findFirst({
+      where: { task: input.task, projectId: input.projectId },
+    });
+    const data = {
+      task: input.task,
+      projectId: input.projectId,
+      primaryModelId: input.primaryModelId,
+      fallbackModelIds: input.fallbackModelIds,
+    };
+    if (existing) await this.prisma.taskRouting.update({ where: { id: existing.id }, data });
+    else await this.prisma.taskRouting.create({ data });
+    await this.audit(actorId, 'task_routing.put', data);
+    return input;
+  }
+
+  // ── helpers ──
+
+  private async mustFindProvider(id: string): Promise<AiProvider> {
+    const p = await this.prisma.aiProvider.findUnique({ where: { id } });
+    if (!p) throw new NotFoundException('Không tìm thấy provider');
+    return p;
+  }
+
+  private async audit(actorId: string, action: string, payload: object): Promise<void> {
+    await this.prisma.auditLog.create({ data: { actorId, action, payload } });
+  }
+}
+
+/** Không bao giờ trả encryptedKey về FE. */
+function toView(p: AiProvider): AiProviderView {
+  return {
+    id: p.id,
+    name: p.name,
+    type: p.type,
+    baseUrl: p.baseUrl,
+    keyHint: p.keyHint,
+    isLocal: p.isLocal,
+    enabled: p.enabled,
+  };
+}

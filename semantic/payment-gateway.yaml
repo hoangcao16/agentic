@@ -1,0 +1,96 @@
+# Semantic layer của DB mẫu trong infra/seed/mysql. Dùng để phát triển và test.
+project: payment-gateway
+dialect: mysql
+timezone: Asia/Ho_Chi_Minh
+
+tables:
+  branches:
+    description: Chi nhánh kinh doanh
+    columns:
+      id: { type: int, role: id }
+      name: { type: text, role: category, description: Tên chi nhánh }
+      province: { type: text, role: geo, description: Tỉnh/thành của chi nhánh }
+
+  users:
+    description: Tài khoản khách hàng đã đăng ký
+    time_column: created_at
+    columns:
+      id: { type: uuid, role: id }
+      email: { type: text, pii: true }
+      phone: { type: text, pii: true }
+      status:
+        type: smallint
+        role: category
+        enum: { '1': pending, '2': verified, '3': locked }
+      is_test: { type: boolean, description: Tài khoản test nội bộ, luôn loại khỏi báo cáo }
+      branch_id: { type: int }
+      created_at: { type: datetime, role: time }
+
+  transactions:
+    description: Giao dịch thanh toán
+    time_column: created_at
+    columns:
+      id: { type: bigint, role: id }
+      user_id: { type: uuid }
+      amount: { type: numeric, role: measure, unit: VND }
+      channel: { type: text, role: category, enum: [app, web, pos] }
+      status: { type: text, role: category, enum: [success, failed, pending] }
+      fail_reason:
+        type: text
+        role: category
+        enum: [insufficient_funds, timeout, bank_rejected, otp_failed]
+      created_at: { type: datetime, role: time }
+
+joins:
+  - transactions.user_id = users.id
+  - users.branch_id = branches.id
+
+metrics:
+  new_registrations:
+    label: Số người đăng ký mới
+    description: Tài khoản đã xác minh, loại tài khoản test
+    measure: COUNT(*)
+    base_table: users
+    filters: ['status = 2', 'is_test = false']
+    time_column: users.created_at
+    dimensions: [day, week, month, branch_id]
+
+  failed_transactions:
+    label: Số giao dịch thất bại
+    measure: COUNT(*)
+    base_table: transactions
+    filters: ["status = 'failed'"]
+    time_column: transactions.created_at
+    dimensions: [day, week, fail_reason, channel]
+
+  successful_revenue:
+    label: Doanh số giao dịch thành công
+    measure: SUM(amount)
+    base_table: transactions
+    filters: ["status = 'success'"]
+    time_column: transactions.created_at
+    dimensions: [day, week, month, channel]
+    unit: VND
+
+glossary:
+  user: users
+  khách: users
+  tài khoản: users
+  giao dịch: transactions
+  doanh số: successful_revenue
+  chi nhánh: branches
+
+examples:
+  - q: Tỷ lệ giao dịch thất bại 7 ngày qua
+    sql: |
+      SELECT ROUND(100 * SUM(status = 'failed') / COUNT(*), 2) AS fail_rate
+      FROM transactions
+      WHERE created_at >= NOW() - INTERVAL 7 DAY
+  - q: Doanh số theo kênh tháng này
+    sql: |
+      SELECT channel, SUM(amount) AS revenue
+      FROM transactions
+      WHERE status = 'success'
+        AND created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+      GROUP BY channel
+      ORDER BY revenue DESC
