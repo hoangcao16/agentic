@@ -98,9 +98,9 @@ export class AdminAiService {
         },
         AbortSignal.timeout(TEST_TIMEOUT_MS),
       );
-      return { ok: true, latencyMs: Date.now() - started };
+      return { ok: true, latencyMs: Date.now() - started, warnings: [] };
     } catch (err) {
-      return { ok: false, latencyMs: Date.now() - started, error: safeErrorMessage(err) };
+      return { ok: false, latencyMs: Date.now() - started, error: safeErrorMessage(err), warnings: [] };
     }
   }
 

@@ -100,7 +100,9 @@ export type TaskRouting = z.infer<typeof TaskRouting>;
 export const ConnectionTestResult = z.object({
   ok: z.boolean(),
   latencyMs: z.number().int().nonnegative(),
-  /** Thông báo lỗi đã lọc, không chứa key. */
+  /** Thông báo lỗi đã lọc, không chứa key hay mật khẩu. */
   error: z.string().optional(),
+  /** Kết nối được nhưng có điểm cần sửa, ví dụ user DB có quyền ghi. */
+  warnings: z.array(z.string()).default([]),
 });
 export type ConnectionTestResult = z.infer<typeof ConnectionTestResult>;

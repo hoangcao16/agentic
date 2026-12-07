@@ -31,7 +31,7 @@ export function ProvidersSection({ providers, onChanged }: Props) {
     } catch (err) {
       setTests((t) => ({
         ...t,
-        [id]: { ok: false, latencyMs: 0, error: err instanceof Error ? err.message : 'Lỗi' },
+        [id]: { ok: false, latencyMs: 0, error: err instanceof Error ? err.message : 'Lỗi', warnings: [] },
       }));
     }
   }

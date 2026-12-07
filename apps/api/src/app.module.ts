@@ -6,7 +6,9 @@ import { AuthModule } from './auth/auth.module';
 import { Public } from './auth/decorators';
 import { CryptoModule } from './common/crypto/secret-box.service';
 import { ENV, loadEnv } from './config/env';
+import { DatasourcesModule } from './datasources/datasources.module';
 import { PrismaModule } from './prisma/prisma.service';
+import { ProjectsModule } from './projects/projects.module';
 
 @Global()
 @Module({ providers: [{ provide: ENV, useFactory: () => loadEnv() }], exports: [ENV] })
@@ -36,6 +38,8 @@ class HealthController {
     AuthModule,
     AiModule,
     AdminModule,
+    ProjectsModule,
+    DatasourcesModule,
   ],
   controllers: [HealthController],
 })

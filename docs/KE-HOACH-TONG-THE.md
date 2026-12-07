@@ -400,7 +400,8 @@ REST, prefix `/api/v1`, xác thực bằng JWT. Request và response đều vali
 | GET | `/projects/:id/semantic` | Data owner | Xem phiên bản đang dùng |
 | POST | `/projects/:id/semantic/reload` | Data owner | Nạp lại phiên bản mới nhất từ git |
 | POST | `/projects/:id/semantic/introspect` | Data owner | AI scan DB, DTO hoặc DDL tải lên để sinh YAML nháp |
-| CRUD | `/admin/datasources` | Admin | Kèm `POST /:id/test` |
+| CRUD | `/admin/projects` | Admin | Tạo, sửa, xoá dự án (slug, local_only, ngân sách tháng) |
+| CRUD | `/admin/datasources` | Admin | Kèm `POST /:id/test`: kết nối thử, cảnh báo nếu user DB có quyền ngoài SELECT hoặc MySQL dưới 8.0 |
 | CRUD | `/admin/ai-providers` | Admin | Kèm `POST /:id/test` |
 | CRUD | `/admin/ai-models` | Admin | Model, tier, giá |
 | GET, PUT | `/admin/task-routing` | Admin | Mapping task → model |
