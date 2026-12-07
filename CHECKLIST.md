@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | UI quản lý dự án + datasource (mục 1.A). Commit trên nhánh `projects-datasources`, **chưa push** | Chưa typecheck/build web (chưa push lên CI); chưa thử tay |
 | 2026-12-08 | Claude (phiên khởi tạo) | Mục 1.A: CRUD dự án + datasource, test kết nối có kiểm tra quyền và phiên bản MySQL (40 test). Commit trên nhánh `projects-datasources`, **chưa push** theo yêu cầu | Chưa chạy test API trên CI (chưa push); chưa có UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | Test bảo mật API: AuthGuard + không lộ key (mục 0.B, 17 test), PR xếp chồng lên PR #1 | Chờ review; Cổng 1 vẫn cần kiểm tay tab Network trên Mac |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI Cài đặt AI: model + routing (mục 0.B), mở PR | Chưa thử tay trên trình duyệt (cần API + DB, làm ở chặng 2) |
@@ -109,7 +110,7 @@ Chặng 2 — MacBook có Docker:
 - [x] CRUD `/admin/datasources` + `POST /:id/test`; mật khẩu DB mã hoá bằng `SecretBox` — `apps/api/src/datasources/`. Test kết nối cảnh báo khi user DB có quyền ngoài SELECT (đọc `SHOW GRANTS`) hoặc MySQL dưới 8.0; mỗi dự án một datasource. 28 test cho phần kiểm tra quyền/phiên bản, 9 test cho service (mật khẩu không lộ ra response, audit log, thông báo lỗi)
 - [x] CRUD dự án (admin, `/admin/projects`) và `GET /projects` — `apps/api/src/projects/`, 3 test; spec bổ sung dòng `/admin/projects`
 - [x] API cập nhật `last_synced_at` (`PATCH /admin/datasources/:id`), `GET /projects` trả `dataAsOf`
-- [ ] UI admin: quản lý dự án và datasource (form + nút test kết nối hiển thị cảnh báo)
+- [x] UI admin: quản lý dự án và datasource — trang `/admin/projects` (`apps/web/src/app/admin/projects/`): tạo/sửa/xoá dự án (slug tự sinh từ tên, bỏ dấu), khai báo/sửa/xoá datasource, nút test kết nối hiện cảnh báo quyền và phiên bản, nút "Vừa đồng bộ xong" cập nhật `last_synced_at`, hiển thị "Dữ liệu tính đến …" theo giờ Việt Nam
 - [ ] Thử test kết nối với MySQL mẫu trên Mac: `arp_reader` không cảnh báo; thử user `root` phải ra cảnh báo quyền
 
 ### 1.B Semantic (người 4)

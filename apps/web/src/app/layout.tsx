@@ -12,7 +12,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             AI Report Platform
           </a>
           <nav>
-            <a href="/settings">Cài đặt AI</a>
+            <a href="/admin/projects">Dự án</a>
+            <a href="/settings" style={{ marginLeft: 16 }}>
+              Cài đặt AI
+            </a>
           </nav>
         </header>
         <main className="container">{children}</main>
