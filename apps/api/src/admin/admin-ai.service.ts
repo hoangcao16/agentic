@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   AiModelView,
+  ApplyDefaultRoutingResult,
   AiProviderView,
   ConnectionTestResult,
   CreateAiProvider,
@@ -14,6 +15,7 @@ import { keyHint } from '../common/crypto/secret-box';
 import { SecretBoxService } from '../common/crypto/secret-box.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiSdkModelCaller } from '../ai/ai-sdk';
+import { planDefaultRouting } from '../ai/default-routing';
 import { safeErrorMessage } from '../ai/model-router';
 
 const TEST_TIMEOUT_MS = 10_000;
@@ -98,9 +100,9 @@ export class AdminAiService {
         },
         AbortSignal.timeout(TEST_TIMEOUT_MS),
       );
-      return { ok: true, latencyMs: Date.now() - started };
+      return { ok: true, latencyMs: Date.now() - started, warnings: [] };
     } catch (err) {
-      return { ok: false, latencyMs: Date.now() - started, error: safeErrorMessage(err) };
+      return { ok: false, latencyMs: Date.now() - started, error: safeErrorMessage(err), warnings: [] };
     }
   }
 
@@ -161,6 +163,36 @@ export class AdminAiService {
     else await this.prisma.taskRouting.create({ data });
     await this.audit(actorId, 'task_routing.put', data);
     return input;
+  }
+
+  /** Điền routing mặc định cho 6 task (spec Lớp 3). Mặc định không đụng task đã cấu hình. */
+  async applyDefaultRouting(actorId: string, overwrite: boolean): Promise<ApplyDefaultRoutingResult> {
+    const models = (await this.prisma.aiModel.findMany()).map(toModelView);
+    const existing = await this.prisma.taskRouting.findMany({ where: { projectId: null }, select: { task: true } });
+    const plan = planDefaultRouting(
+      models,
+      existing.map((r) => r.task),
+      { overwrite },
+    );
+    await this.prisma.$transaction(async (tx) => {
+      for (const r of plan.routings) {
+        const data = {
+          task: r.task,
+          projectId: null,
+          primaryModelId: r.primaryModelId,
+          fallbackModelIds: r.fallbackModelIds,
+        };
+        const found = await tx.taskRouting.findFirst({ where: { task: r.task, projectId: null } });
+        if (found) await tx.taskRouting.update({ where: { id: found.id }, data });
+        else await tx.taskRouting.create({ data });
+      }
+    });
+    await this.audit(actorId, 'task_routing.apply_defaults', {
+      overwrite,
+      applied: plan.routings.map((r) => r.task),
+      skipped: plan.skipped.map((s) => s.task),
+    });
+    return { applied: plan.routings, skipped: plan.skipped, warnings: plan.warnings };
   }
 
   // ── helpers ──

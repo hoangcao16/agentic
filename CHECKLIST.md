@@ -32,6 +32,12 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Dashboard API (mục 1.I), 17 test; render dùng runner giữ chỗ. Commit trên nhánh `projects-datasources`, **chưa push** | Runner thật cần guard + executor; UI cần react-grid-layout |
+| 2026-12-08 | Claude (phiên khởi tạo) | Routing mặc định (mục 0.B): logic chọn model (11 test), endpoint, nút trên trang Cài đặt AI. Commit trên nhánh `projects-datasources`, **chưa push** | Phần còn lại của 0.B là việc chạy tay trên Mac; ESLint cần thêm thư viện |
+| 2026-12-08 | Claude (phiên khởi tạo) | Intent router service (mục 1.E), 12 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa gọi model thật (cần API key); chưa có endpoint hỏi đáp (mục 1.G) |
+| 2026-12-08 | Claude (phiên khởi tạo) | Semantic service (mục 1.B), 13 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa chạy trên CI; chưa có nút reload trên UI |
+| 2026-12-08 | Claude (phiên khởi tạo) | UI quản lý dự án + datasource (mục 1.A). Commit trên nhánh `projects-datasources`, **chưa push** | Chưa typecheck/build web (chưa push lên CI); chưa thử tay |
+| 2026-12-08 | Claude (phiên khởi tạo) | Mục 1.A: CRUD dự án + datasource, test kết nối có kiểm tra quyền và phiên bản MySQL (40 test). Commit trên nhánh `projects-datasources`, **chưa push** theo yêu cầu | Chưa chạy test API trên CI (chưa push); chưa có UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | Test bảo mật API: AuthGuard + không lộ key (mục 0.B, 17 test), PR xếp chồng lên PR #1 | Chờ review; Cổng 1 vẫn cần kiểm tay tab Network trên Mac |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI Cài đặt AI: model + routing (mục 0.B), mở PR | Chưa thử tay trên trình duyệt (cần API + DB, làm ở chặng 2) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Đẩy toàn bộ dự án lên GitHub `hoangcao16/agentic`, nhánh `main` | Chặng 2 (Mac + Docker) chưa bắt đầu |
@@ -88,7 +94,7 @@ Chặng 2 — MacBook có Docker:
 - [ ] `pnpm build && pnpm typecheck && pnpm test` xanh toàn repo
 - [ ] Chạy API và web; đăng nhập bằng email trong `DEV_ADMIN_EMAILS`, vào được trang Cài đặt AI
 - [ ] Thêm ESLint thật (hiện `lint` chỉ chạy `tsc`)
-- [ ] Script seed cấu hình AI mặc định (`apps/api/prisma/seed.ts`): routing mặc định cho 6 task theo bảng trong kế hoạch
+- [x] Routing mặc định cho 6 task theo bảng trong kế hoạch — làm thành nút "Áp dụng routing mặc định" trên trang Cài đặt AI thay cho script (không cần chạy tay, không cần thêm thư viện): `apps/api/src/ai/default-routing.ts` (11 test) + `POST /admin/task-routing/apply-defaults`. Model rẻ nhất của tier gợi ý, tối đa 2 dự phòng ưu tiên khác provider; mặc định không ghi đè task đã cấu hình; cảnh báo khi thiếu tier hoặc chỉ có một provider
 - [x] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task — `apps/web/src/app/settings/` (3 phần: provider, model, routing); contracts thêm `AiModelView`, `TASK_DEFAULT_TIER`; API trả giá dạng số (3 test)
 - [ ] Thử tay trang Cài đặt AI trên Mac: thêm provider → model → routing cho 6 task
 - [x] ⚠ Test API: route không token → 401; member gọi `/admin/*` → 403; response provider không chứa `encryptedKey`/key gốc — `apps/api/src/auth/guards.test.ts` (12 test: thiếu token, sai scheme, sai chữ ký, hết hạn, sửa payload, `alg: none`, phân quyền admin), `apps/api/src/admin/provider-secrets.test.ts` (5 test: create/list/update/audit log không lộ key hay bản mã). **Cần người review từng dòng** (vùng auth)
@@ -105,13 +111,16 @@ Chặng 2 — MacBook có Docker:
 
 ### 1.A Dự án và datasource (người 1)
 
-- [ ] CRUD `/admin/datasources` + `POST /:id/test`; mật khẩu DB mã hoá bằng `SecretBox`
-- [ ] CRUD dự án (admin) và `GET /projects`
-- [ ] Hiển thị và cập nhật `last_synced_at` ("Dữ liệu tính đến …")
+- [x] CRUD `/admin/datasources` + `POST /:id/test`; mật khẩu DB mã hoá bằng `SecretBox` — `apps/api/src/datasources/`. Test kết nối cảnh báo khi user DB có quyền ngoài SELECT (đọc `SHOW GRANTS`) hoặc MySQL dưới 8.0; mỗi dự án một datasource. 28 test cho phần kiểm tra quyền/phiên bản, 9 test cho service (mật khẩu không lộ ra response, audit log, thông báo lỗi)
+- [x] CRUD dự án (admin, `/admin/projects`) và `GET /projects` — `apps/api/src/projects/`, 3 test; spec bổ sung dòng `/admin/projects`
+- [x] API cập nhật `last_synced_at` (`PATCH /admin/datasources/:id`), `GET /projects` trả `dataAsOf`
+- [x] UI admin: quản lý dự án và datasource — trang `/admin/projects` (`apps/web/src/app/admin/projects/`): tạo/sửa/xoá dự án (slug tự sinh từ tên, bỏ dấu), khai báo/sửa/xoá datasource, nút test kết nối hiện cảnh báo quyền và phiên bản, nút "Vừa đồng bộ xong" cập nhật `last_synced_at`, hiển thị "Dữ liệu tính đến …" theo giờ Việt Nam
+- [ ] Thử test kết nối với MySQL mẫu trên Mac: `arp_reader` không cảnh báo; thử user `root` phải ra cảnh báo quyền
 
 ### 1.B Semantic (người 4)
 
-- [ ] Service nạp YAML từ `semantic/`, lưu `semantic_versions`, `GET /projects/:id/semantic`, `POST /projects/:id/semantic/reload`
+- [x] Service nạp YAML từ `semantic/`, lưu `semantic_versions`, `GET /projects/:id/semantic`, `POST /projects/:id/semantic/reload` — `apps/api/src/semantic/`, 13 test. Nạp tự động khi API khởi động; nội dung đổi mới tạo phiên bản; YAML sai thì giữ phiên bản cũ; file đổi giữa chừng không làm câu trả lời đổi lặng lẽ (phải reload); `project:` trong YAML phải trùng slug. Reload tạm để admin vì chưa có vai trò data owner
+- [ ] Nút "Nạp lại semantic" và trạng thái `inSync` trên trang `/admin/projects`
 - [ ] Bước `validate` semantic chạy trong CI
 - [ ] Semantic YAML cho dự án pilot (khi có DTO/DDL), 10–15 certified metrics
 
@@ -140,7 +149,7 @@ Chặng 2 — MacBook có Docker:
 - [x] Compiler: certified metric + dimension + filter + khoảng thời gian tương đối → `SqlPlan` — `apps/api/src/query-engine/metric-compiler.ts`, 14 test pass (kiểm tra dimension/filter với semantic, chặn cột PII, chặn giá trị ngoài enum và chuỗi có thể injection, không sinh ngày cố định)
 - [ ] Chạy SQL do compiler sinh ra trên MySQL mẫu, so với SQL viết tay (cần DB thật, làm sau mục 0.B)
 - [x] Prompt intent router — `apps/api/src/query-engine/intent/intent-prompt.ts`, 14 test pass: liệt kê metric/dimension/giá trị lọc, không gửi cột PII hay SQL metric, câu hỏi bọc trong `<user_question>` đã vô hiệu hoá thẻ giả và ký tự điều khiển, system prompt cố định để provider cache được, không cho lọc cột metric đã cố định
-- [ ] Intent router service: gọi `ModelRouter.generate({ task: 'intent', schema: Intent, ...buildIntentPrompt(...) })`; câu mơ hồ → `clarify` kèm 2–3 lựa chọn
+- [x] Intent router service — `apps/api/src/query-engine/intent/intent-router.ts`, 12 test: semantic đang dùng + prompt + `ModelRouter` (task `intent`, tôn trọng `local_only`); intent metric được kiểm lại bằng compiler — metric/dimension/filter không khớp semantic thì chuyển `free_sql` (ghi `downgradedFrom`), lọc cột PII thì `out_of_scope`; trả kèm model, token, chi phí, độ trễ, phiên bản semantic. Đăng ký trong `QueryEngineModule`
 - [ ] Bộ câu hỏi mẫu đo độ chính xác của intent router (thật, cần API key) — đưa vào golden set
 
 ### 1.F Cache (người 2)
@@ -165,9 +174,11 @@ Chặng 2 — MacBook có Docker:
 
 ### 1.I Dashboard (người 3)
 
-- [ ] CRUD dashboard, ghim kết quả thành widget (lưu SqlPlan + ChartSpec không có data)
-- [ ] Lưới 12 cột `react-grid-layout`, lưu `position`
-- [ ] `GET /dashboards/:id/render`: widget tải song song, độc lập, tối đa 6 query đồng thời
+- [x] API CRUD dashboard + ghim kết quả thành widget — `apps/api/src/dashboards/`, contracts `dashboard.ts`. Widget **chỉ tạo từ `questionId`** (SqlPlan lấy từ bảng questions, không nhận SQL từ trình duyệt); lưu SqlPlan + ChartSpec không có data, `timeRange` tương đối lấy từ intent; đổi loại biểu đồ/tiêu đề khi ghim; chỉ chủ dashboard hoặc admin sửa/xoá
+- [x] API lưu bố cục: `PUT /projects/:id/dashboards/:id/layout` (vị trí trên lưới 12 cột, kiểm tra x + w ≤ 12, mọi widget phải thuộc dashboard)
+- [x] `GET /dashboards/:id/render`: tối đa 6 widget cùng lúc (`common/run-limited.ts`), mỗi widget ok/lỗi độc lập, lỗi nội bộ không lộ chi tiết cho người xem — 17 test
+- [ ] Nối runner thật cho render (hiện là bản giữ chỗ báo "đang xây dựng"): SqlPlan + timeRange → guard → cache → executor → ChartSpec. Cần 1.C, 1.D
+- [ ] UI dashboard: lưới 12 cột `react-grid-layout` kéo thả, gọi API layout (cần thêm thư viện)
 
 ### 1.J Eval (người 4)
 
