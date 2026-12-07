@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import {
+  ApplyDefaultRouting,
   CreateAiProvider,
   TaskRouting,
   UpdateAiProvider,
@@ -73,6 +74,15 @@ class AdminAiController {
   @Get('task-routing')
   listRouting() {
     return this.svc.listRouting();
+  }
+
+  @Post('task-routing/apply-defaults')
+  @HttpCode(200)
+  applyDefaults(
+    @CurrentUser() u: SessionUser,
+    @Body(new ZodBody(ApplyDefaultRouting)) body: ApplyDefaultRouting,
+  ) {
+    return this.svc.applyDefaultRouting(u.id, body.overwrite);
   }
 
   @Put('task-routing')

@@ -97,6 +97,20 @@ export const TaskRouting = z.object({
 });
 export type TaskRouting = z.infer<typeof TaskRouting>;
 
+/** POST /admin/task-routing/apply-defaults — routing mặc định theo tier gợi ý và giá. */
+export const ApplyDefaultRouting = z.object({
+  /** false: chỉ điền task chưa cấu hình. true: ghi đè cả task đã cấu hình. */
+  overwrite: z.boolean().default(false),
+});
+export type ApplyDefaultRouting = z.infer<typeof ApplyDefaultRouting>;
+
+export const ApplyDefaultRoutingResult = z.object({
+  applied: z.array(TaskRouting),
+  skipped: z.array(z.object({ task: TaskName, reason: z.string() })),
+  warnings: z.array(z.string()),
+});
+export type ApplyDefaultRoutingResult = z.infer<typeof ApplyDefaultRoutingResult>;
+
 export const ConnectionTestResult = z.object({
   ok: z.boolean(),
   latencyMs: z.number().int().nonnegative(),

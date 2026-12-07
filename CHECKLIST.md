@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Routing mặc định (mục 0.B): logic chọn model (11 test), endpoint, nút trên trang Cài đặt AI. Commit trên nhánh `projects-datasources`, **chưa push** | Phần còn lại của 0.B là việc chạy tay trên Mac; ESLint cần thêm thư viện |
 | 2026-12-08 | Claude (phiên khởi tạo) | Intent router service (mục 1.E), 12 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa gọi model thật (cần API key); chưa có endpoint hỏi đáp (mục 1.G) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Semantic service (mục 1.B), 13 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa chạy trên CI; chưa có nút reload trên UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI quản lý dự án + datasource (mục 1.A). Commit trên nhánh `projects-datasources`, **chưa push** | Chưa typecheck/build web (chưa push lên CI); chưa thử tay |
@@ -92,7 +93,7 @@ Chặng 2 — MacBook có Docker:
 - [ ] `pnpm build && pnpm typecheck && pnpm test` xanh toàn repo
 - [ ] Chạy API và web; đăng nhập bằng email trong `DEV_ADMIN_EMAILS`, vào được trang Cài đặt AI
 - [ ] Thêm ESLint thật (hiện `lint` chỉ chạy `tsc`)
-- [ ] Script seed cấu hình AI mặc định (`apps/api/prisma/seed.ts`): routing mặc định cho 6 task theo bảng trong kế hoạch
+- [x] Routing mặc định cho 6 task theo bảng trong kế hoạch — làm thành nút "Áp dụng routing mặc định" trên trang Cài đặt AI thay cho script (không cần chạy tay, không cần thêm thư viện): `apps/api/src/ai/default-routing.ts` (11 test) + `POST /admin/task-routing/apply-defaults`. Model rẻ nhất của tier gợi ý, tối đa 2 dự phòng ưu tiên khác provider; mặc định không ghi đè task đã cấu hình; cảnh báo khi thiếu tier hoặc chỉ có một provider
 - [x] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task — `apps/web/src/app/settings/` (3 phần: provider, model, routing); contracts thêm `AiModelView`, `TASK_DEFAULT_TIER`; API trả giá dạng số (3 test)
 - [ ] Thử tay trang Cài đặt AI trên Mac: thêm provider → model → routing cho 6 task
 - [x] ⚠ Test API: route không token → 401; member gọi `/admin/*` → 403; response provider không chứa `encryptedKey`/key gốc — `apps/api/src/auth/guards.test.ts` (12 test: thiếu token, sai scheme, sai chữ ký, hết hạn, sửa payload, `alg: none`, phân quyền admin), `apps/api/src/admin/provider-secrets.test.ts` (5 test: create/list/update/audit log không lộ key hay bản mã). **Cần người review từng dòng** (vùng auth)
