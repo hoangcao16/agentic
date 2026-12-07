@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Dashboard API (mục 1.I), 17 test; render dùng runner giữ chỗ. Commit trên nhánh `projects-datasources`, **chưa push** | Runner thật cần guard + executor; UI cần react-grid-layout |
 | 2026-12-08 | Claude (phiên khởi tạo) | Routing mặc định (mục 0.B): logic chọn model (11 test), endpoint, nút trên trang Cài đặt AI. Commit trên nhánh `projects-datasources`, **chưa push** | Phần còn lại của 0.B là việc chạy tay trên Mac; ESLint cần thêm thư viện |
 | 2026-12-08 | Claude (phiên khởi tạo) | Intent router service (mục 1.E), 12 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa gọi model thật (cần API key); chưa có endpoint hỏi đáp (mục 1.G) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Semantic service (mục 1.B), 13 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa chạy trên CI; chưa có nút reload trên UI |
@@ -173,9 +174,11 @@ Chặng 2 — MacBook có Docker:
 
 ### 1.I Dashboard (người 3)
 
-- [ ] CRUD dashboard, ghim kết quả thành widget (lưu SqlPlan + ChartSpec không có data)
-- [ ] Lưới 12 cột `react-grid-layout`, lưu `position`
-- [ ] `GET /dashboards/:id/render`: widget tải song song, độc lập, tối đa 6 query đồng thời
+- [x] API CRUD dashboard + ghim kết quả thành widget — `apps/api/src/dashboards/`, contracts `dashboard.ts`. Widget **chỉ tạo từ `questionId`** (SqlPlan lấy từ bảng questions, không nhận SQL từ trình duyệt); lưu SqlPlan + ChartSpec không có data, `timeRange` tương đối lấy từ intent; đổi loại biểu đồ/tiêu đề khi ghim; chỉ chủ dashboard hoặc admin sửa/xoá
+- [x] API lưu bố cục: `PUT /projects/:id/dashboards/:id/layout` (vị trí trên lưới 12 cột, kiểm tra x + w ≤ 12, mọi widget phải thuộc dashboard)
+- [x] `GET /dashboards/:id/render`: tối đa 6 widget cùng lúc (`common/run-limited.ts`), mỗi widget ok/lỗi độc lập, lỗi nội bộ không lộ chi tiết cho người xem — 17 test
+- [ ] Nối runner thật cho render (hiện là bản giữ chỗ báo "đang xây dựng"): SqlPlan + timeRange → guard → cache → executor → ChartSpec. Cần 1.C, 1.D
+- [ ] UI dashboard: lưới 12 cột `react-grid-layout` kéo thả, gọi API layout (cần thêm thư viện)
 
 ### 1.J Eval (người 4)
 

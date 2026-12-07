@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { Public } from './auth/decorators';
 import { CryptoModule } from './common/crypto/secret-box.service';
 import { ENV, loadEnv } from './config/env';
+import { DashboardsModule } from './dashboards/dashboards.module';
 import { DatasourcesModule } from './datasources/datasources.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProjectsModule } from './projects/projects.module';
@@ -44,6 +45,7 @@ class HealthController {
     DatasourcesModule,
     SemanticModule,
     QueryEngineModule,
+    DashboardsModule,
   ],
   controllers: [HealthController],
 })

@@ -5,3 +5,4 @@ export * from './ask.js';
 export * from './admin.js';
 export * from './me.js';
 export * from './projects.js';
+export * from './dashboard.js';
