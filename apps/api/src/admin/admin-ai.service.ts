@@ -31,7 +31,7 @@ export class AdminAiService {
 
   async listProviders(): Promise<AiProviderView[]> {
     const rows = await this.prisma.aiProvider.findMany({ orderBy: { createdAt: 'asc' } });
-    return rows.map(toView);
+    return rows.map(toProviderView);
   }
 
   async createProvider(actorId: string, input: CreateAiProvider): Promise<AiProviderView> {
@@ -46,7 +46,7 @@ export class AdminAiService {
       },
     });
     await this.audit(actorId, 'ai_provider.create', { id: row.id, type: row.type, name: row.name });
-    return toView(row);
+    return toProviderView(row);
   }
 
   async updateProvider(actorId: string, id: string, input: UpdateAiProvider): Promise<AiProviderView> {
@@ -67,7 +67,7 @@ export class AdminAiService {
       fields: Object.keys(input).filter((k) => k !== 'apiKey'),
       keyRotated: !!input.apiKey,
     });
-    return toView(row);
+    return toProviderView(row);
   }
 
   async deleteProvider(actorId: string, id: string): Promise<void> {
@@ -177,7 +177,7 @@ export class AdminAiService {
 }
 
 /** Không bao giờ trả encryptedKey về FE. */
-function toView(p: AiProvider): AiProviderView {
+export function toProviderView(p: AiProvider): AiProviderView {
   return {
     id: p.id,
     name: p.name,
