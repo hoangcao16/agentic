@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Test bảo mật API: AuthGuard + không lộ key (mục 0.B, 17 test), PR xếp chồng lên PR #1 | Chờ review; Cổng 1 vẫn cần kiểm tay tab Network trên Mac |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI Cài đặt AI: model + routing (mục 0.B), mở PR | Chưa thử tay trên trình duyệt (cần API + DB, làm ở chặng 2) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Đẩy toàn bộ dự án lên GitHub `hoangcao16/agentic`, nhánh `main` | Chặng 2 (Mac + Docker) chưa bắt đầu |
 | 2026-12-08 | Người dùng (Windows) | Lên Node 22; `pnpm install`, build, typecheck, test xanh | Chưa `git init`, chưa đẩy repo; chặng 2 (Mac + Docker) chưa bắt đầu |
@@ -90,7 +91,7 @@ Chặng 2 — MacBook có Docker:
 - [ ] Script seed cấu hình AI mặc định (`apps/api/prisma/seed.ts`): routing mặc định cho 6 task theo bảng trong kế hoạch
 - [x] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task — `apps/web/src/app/settings/` (3 phần: provider, model, routing); contracts thêm `AiModelView`, `TASK_DEFAULT_TIER`; API trả giá dạng số (3 test)
 - [ ] Thử tay trang Cài đặt AI trên Mac: thêm provider → model → routing cho 6 task
-- [ ] ⚠ Test API: route không token → 401; member gọi `/admin/*` → 403; response provider không chứa `encryptedKey`/key gốc
+- [x] ⚠ Test API: route không token → 401; member gọi `/admin/*` → 403; response provider không chứa `encryptedKey`/key gốc — `apps/api/src/auth/guards.test.ts` (12 test: thiếu token, sai scheme, sai chữ ký, hết hạn, sửa payload, `alg: none`, phân quyền admin), `apps/api/src/admin/provider-secrets.test.ts` (5 test: create/list/update/audit log không lộ key hay bản mã). **Cần người review từng dòng** (vùng auth)
 - [ ] Ghi `.env` đúng IP cho 2 máy LAN (`WEB_ORIGIN`, `NEXT_PUBLIC_API_URL`), thử FE máy A gọi BE máy B
 
 ### Cổng 1
