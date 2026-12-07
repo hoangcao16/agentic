@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Intent router service (mục 1.E), 12 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa gọi model thật (cần API key); chưa có endpoint hỏi đáp (mục 1.G) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Semantic service (mục 1.B), 13 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa chạy trên CI; chưa có nút reload trên UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI quản lý dự án + datasource (mục 1.A). Commit trên nhánh `projects-datasources`, **chưa push** | Chưa typecheck/build web (chưa push lên CI); chưa thử tay |
 | 2026-12-08 | Claude (phiên khởi tạo) | Mục 1.A: CRUD dự án + datasource, test kết nối có kiểm tra quyền và phiên bản MySQL (40 test). Commit trên nhánh `projects-datasources`, **chưa push** theo yêu cầu | Chưa chạy test API trên CI (chưa push); chưa có UI |
@@ -146,7 +147,7 @@ Chặng 2 — MacBook có Docker:
 - [x] Compiler: certified metric + dimension + filter + khoảng thời gian tương đối → `SqlPlan` — `apps/api/src/query-engine/metric-compiler.ts`, 14 test pass (kiểm tra dimension/filter với semantic, chặn cột PII, chặn giá trị ngoài enum và chuỗi có thể injection, không sinh ngày cố định)
 - [ ] Chạy SQL do compiler sinh ra trên MySQL mẫu, so với SQL viết tay (cần DB thật, làm sau mục 0.B)
 - [x] Prompt intent router — `apps/api/src/query-engine/intent/intent-prompt.ts`, 14 test pass: liệt kê metric/dimension/giá trị lọc, không gửi cột PII hay SQL metric, câu hỏi bọc trong `<user_question>` đã vô hiệu hoá thẻ giả và ký tự điều khiển, system prompt cố định để provider cache được, không cho lọc cột metric đã cố định
-- [ ] Intent router service: gọi `ModelRouter.generate({ task: 'intent', schema: Intent, ...buildIntentPrompt(...) })`; câu mơ hồ → `clarify` kèm 2–3 lựa chọn
+- [x] Intent router service — `apps/api/src/query-engine/intent/intent-router.ts`, 12 test: semantic đang dùng + prompt + `ModelRouter` (task `intent`, tôn trọng `local_only`); intent metric được kiểm lại bằng compiler — metric/dimension/filter không khớp semantic thì chuyển `free_sql` (ghi `downgradedFrom`), lọc cột PII thì `out_of_scope`; trả kèm model, token, chi phí, độ trễ, phiên bản semantic. Đăng ký trong `QueryEngineModule`
 - [ ] Bộ câu hỏi mẫu đo độ chính xác của intent router (thật, cần API key) — đưa vào golden set
 
 ### 1.F Cache (người 2)

@@ -9,6 +9,7 @@ import { ENV, loadEnv } from './config/env';
 import { DatasourcesModule } from './datasources/datasources.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProjectsModule } from './projects/projects.module';
+import { QueryEngineModule } from './query-engine/query-engine.module';
 import { SemanticModule } from './semantic/semantic.module';
 
 @Global()
@@ -42,6 +43,7 @@ class HealthController {
     ProjectsModule,
     DatasourcesModule,
     SemanticModule,
+    QueryEngineModule,
   ],
   controllers: [HealthController],
 })
