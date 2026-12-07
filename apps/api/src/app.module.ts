@@ -6,7 +6,12 @@ import { AuthModule } from './auth/auth.module';
 import { Public } from './auth/decorators';
 import { CryptoModule } from './common/crypto/secret-box.service';
 import { ENV, loadEnv } from './config/env';
+import { DashboardsModule } from './dashboards/dashboards.module';
+import { DatasourcesModule } from './datasources/datasources.module';
 import { PrismaModule } from './prisma/prisma.service';
+import { ProjectsModule } from './projects/projects.module';
+import { QueryEngineModule } from './query-engine/query-engine.module';
+import { SemanticModule } from './semantic/semantic.module';
 
 @Global()
 @Module({ providers: [{ provide: ENV, useFactory: () => loadEnv() }], exports: [ENV] })
@@ -36,6 +41,11 @@ class HealthController {
     AuthModule,
     AiModule,
     AdminModule,
+    ProjectsModule,
+    DatasourcesModule,
+    SemanticModule,
+    QueryEngineModule,
+    DashboardsModule,
   ],
   controllers: [HealthController],
 })

@@ -4,6 +4,7 @@ import {
   TASK_DEFAULT_TIER,
   TaskName,
   type AiModelView,
+  type ApplyDefaultRoutingResult,
   type AiProviderView,
   type TaskRouting,
 } from '@arp/contracts';
@@ -40,6 +41,7 @@ export function RoutingSection({ providers, models, routing, onChanged }: Props)
   return (
     <div className="card">
       <h2>3. Routing theo task</h2>
+      {enabled.length > 0 && <ApplyDefaults onApplied={onChanged} />}
       {enabled.length === 0 ? (
         <p className="muted">Thêm ít nhất một model ở mục 2 trước.</p>
       ) : (
@@ -55,7 +57,8 @@ export function RoutingSection({ providers, models, routing, onChanged }: Props)
           <tbody>
             {TaskName.options.map((task) => (
               <RoutingRow
-                key={task}
+                // Đổi key khi cấu hình đổi (ví dụ sau "Áp dụng mặc định") để dòng nạp lại giá trị mới.
+                key={routingKey(task, routing.find((r) => r.task === task && r.projectId === null))}
                 task={task}
                 current={routing.find((r) => r.task === task && r.projectId === null)}
                 models={enabled}
@@ -185,5 +188,70 @@ function RoutingRow({
         {typeof state === 'object' && <div className="error">{state.error}</div>}
       </td>
     </tr>
+  );
+}
+
+function routingKey(task: TaskName, r: TaskRouting | undefined): string {
+  return r ? `${task}:${r.primaryModelId}:${r.fallbackModelIds.join(',')}` : `${task}:none`;
+}
+
+/** Điền routing mặc định: model rẻ nhất của tier gợi ý, dự phòng ưu tiên khác provider. */
+function ApplyDefaults({ onApplied }: { onApplied: () => Promise<unknown> }) {
+  const [overwrite, setOverwrite] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<ApplyDefaultRoutingResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function apply() {
+    if (overwrite && !window.confirm('Ghi đè routing của mọi task, kể cả task đã cấu hình tay?')) return;
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await api<ApplyDefaultRoutingResult>('/admin/task-routing/apply-defaults', {
+        method: 'POST',
+        body: JSON.stringify({ overwrite }),
+      });
+      setResult(res);
+      await onApplied();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không áp dụng được');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <p className="muted">
+        Tự chọn model rẻ nhất đúng tier gợi ý cho từng task, kèm tối đa 2 dự phòng ưu tiên khác provider.
+      </p>
+      <button className="secondary" disabled={busy} onClick={apply}>
+        {busy ? 'Đang áp dụng…' : 'Áp dụng routing mặc định'}
+      </button>{' '}
+      <label style={{ display: 'inline' }}>
+        <input
+          type="checkbox"
+          style={{ width: 'auto', margin: '0 6px 0 12px' }}
+          checked={overwrite}
+          onChange={(e) => setOverwrite(e.target.checked)}
+        />
+        Ghi đè cả task đã cấu hình
+      </label>
+      {result && (
+        <div style={{ marginTop: 8 }}>
+          <p className="ok" style={{ margin: 0 }}>
+            Đã áp dụng cho {result.applied.length} task
+            {result.skipped.length > 0 && `, giữ nguyên ${result.skipped.length} task đã cấu hình`}.
+          </p>
+          {result.warnings.map((w) => (
+            <p key={w} className="error" style={{ margin: '4px 0 0' }}>
+              ⚠ {w}
+            </p>
+          ))}
+        </div>
+      )}
+      {error && <p className="error">{error}</p>}
+    </div>
   );
 }
