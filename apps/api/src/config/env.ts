@@ -11,6 +11,8 @@ const Env = z.object({
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'MASTER_KEY phải là 32 byte dạng base64'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET cần ít nhất 32 ký tự'),
   JWT_TTL_SECONDS: z.coerce.number().int().positive().default(28800),
+  /** Thư mục chứa semantic/<slug>.yaml, tính từ thư mục chạy API (apps/api). */
+  SEMANTIC_DIR: z.string().default('../../semantic'),
   AUTH_MODE: z.enum(['dev', 'authom']).default('dev'),
   DEV_ADMIN_EMAILS: z
     .string()

@@ -9,6 +9,7 @@ import { ENV, loadEnv } from './config/env';
 import { DatasourcesModule } from './datasources/datasources.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProjectsModule } from './projects/projects.module';
+import { SemanticModule } from './semantic/semantic.module';
 
 @Global()
 @Module({ providers: [{ provide: ENV, useFactory: () => loadEnv() }], exports: [ENV] })
@@ -40,6 +41,7 @@ class HealthController {
     AdminModule,
     ProjectsModule,
     DatasourcesModule,
+    SemanticModule,
   ],
   controllers: [HealthController],
 })

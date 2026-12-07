@@ -81,3 +81,27 @@ export const DatasourceView = z.object({
   lastSyncedAt: z.string().datetime().nullable(),
 });
 export type DatasourceView = z.infer<typeof DatasourceView>;
+
+/** GET /projects/:id/semantic — spec mục "Semantic layer", "API chính". */
+export const SemanticStatus = z.object({
+  projectSlug: z.string(),
+  /** Phiên bản đang dùng; null = chưa nạp lần nào. */
+  version: z.number().int().nullable(),
+  yamlHash: z.string().nullable(),
+  loadedAt: z.string().datetime().nullable(),
+  /** Hash của file semantic/<slug>.yaml hiện trên đĩa; null = không có file. */
+  fileHash: z.string().nullable(),
+  /** File trên đĩa trùng phiên bản đang dùng. false = cần reload sau khi merge PR semantic. */
+  inSync: z.boolean(),
+  metrics: z.number().int(),
+  tables: z.number().int(),
+});
+export type SemanticStatus = z.infer<typeof SemanticStatus>;
+
+export const SemanticReloadResult = z.object({
+  version: z.number().int(),
+  yamlHash: z.string(),
+  /** false = nội dung không đổi, giữ phiên bản cũ. */
+  changed: z.boolean(),
+});
+export type SemanticReloadResult = z.infer<typeof SemanticReloadResult>;

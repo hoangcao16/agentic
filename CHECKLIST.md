@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | Semantic service (mục 1.B), 13 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa chạy trên CI; chưa có nút reload trên UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | UI quản lý dự án + datasource (mục 1.A). Commit trên nhánh `projects-datasources`, **chưa push** | Chưa typecheck/build web (chưa push lên CI); chưa thử tay |
 | 2026-12-08 | Claude (phiên khởi tạo) | Mục 1.A: CRUD dự án + datasource, test kết nối có kiểm tra quyền và phiên bản MySQL (40 test). Commit trên nhánh `projects-datasources`, **chưa push** theo yêu cầu | Chưa chạy test API trên CI (chưa push); chưa có UI |
 | 2026-12-08 | Claude (phiên khởi tạo) | Test bảo mật API: AuthGuard + không lộ key (mục 0.B, 17 test), PR xếp chồng lên PR #1 | Chờ review; Cổng 1 vẫn cần kiểm tay tab Network trên Mac |
@@ -115,7 +116,8 @@ Chặng 2 — MacBook có Docker:
 
 ### 1.B Semantic (người 4)
 
-- [ ] Service nạp YAML từ `semantic/`, lưu `semantic_versions`, `GET /projects/:id/semantic`, `POST /projects/:id/semantic/reload`
+- [x] Service nạp YAML từ `semantic/`, lưu `semantic_versions`, `GET /projects/:id/semantic`, `POST /projects/:id/semantic/reload` — `apps/api/src/semantic/`, 13 test. Nạp tự động khi API khởi động; nội dung đổi mới tạo phiên bản; YAML sai thì giữ phiên bản cũ; file đổi giữa chừng không làm câu trả lời đổi lặng lẽ (phải reload); `project:` trong YAML phải trùng slug. Reload tạm để admin vì chưa có vai trò data owner
+- [ ] Nút "Nạp lại semantic" và trạng thái `inSync` trên trang `/admin/projects`
 - [ ] Bước `validate` semantic chạy trong CI
 - [ ] Semantic YAML cho dự án pilot (khi có DTO/DDL), 10–15 certified metrics
 
