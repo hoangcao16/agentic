@@ -32,6 +32,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude (phiên khởi tạo) | UI Cài đặt AI: model + routing (mục 0.B), mở PR | Chưa thử tay trên trình duyệt (cần API + DB, làm ở chặng 2) |
 | 2026-12-08 | Claude (phiên khởi tạo) | Đẩy toàn bộ dự án lên GitHub `hoangcao16/agentic`, nhánh `main` | Chặng 2 (Mac + Docker) chưa bắt đầu |
 | 2026-12-08 | Người dùng (Windows) | Lên Node 22; `pnpm install`, build, typecheck, test xanh | Chưa `git init`, chưa đẩy repo; chặng 2 (Mac + Docker) chưa bắt đầu |
 | 2026-12-08 | Claude (phiên khởi tạo) | Prompt intent router (mục 1.E), 14 test; compiler từ chối lọc cột metric đã cố định (+1 test). Tổng API 81 test pass | Hết task làm được không cần DB/mạng; tiếp theo phải làm mục 0.B trên máy thật |
@@ -87,7 +88,8 @@ Chặng 2 — MacBook có Docker:
 - [ ] Chạy API và web; đăng nhập bằng email trong `DEV_ADMIN_EMAILS`, vào được trang Cài đặt AI
 - [ ] Thêm ESLint thật (hiện `lint` chỉ chạy `tsc`)
 - [ ] Script seed cấu hình AI mặc định (`apps/api/prisma/seed.ts`): routing mặc định cho 6 task theo bảng trong kế hoạch
-- [ ] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task
+- [x] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task — `apps/web/src/app/settings/` (3 phần: provider, model, routing); contracts thêm `AiModelView`, `TASK_DEFAULT_TIER`; API trả giá dạng số (3 test)
+- [ ] Thử tay trang Cài đặt AI trên Mac: thêm provider → model → routing cho 6 task
 - [ ] ⚠ Test API: route không token → 401; member gọi `/admin/*` → 403; response provider không chứa `encryptedKey`/key gốc
 - [ ] Ghi `.env` đúng IP cho 2 máy LAN (`WEB_ORIGIN`, `NEXT_PUBLIC_API_URL`), thử FE máy A gọi BE máy B
 
