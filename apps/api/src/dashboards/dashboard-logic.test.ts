@@ -1,6 +1,6 @@
 import type { ChartSpec, SqlPlan } from '@arp/contracts';
 import { describe, expect, it } from 'vitest';
-import { PinError, renderWidgets, widgetFromQuestion, type StoredWidget, type WidgetRunner } from './dashboard-logic';
+import { PinError, renderWidgets, widgetFromQuestion, WidgetUserError, type StoredWidget, type WidgetRunner } from './dashboard-logic';
 
 /** Spec mục "Dashboard nhiều biểu đồ". CHECKLIST mục 1.I. */
 
@@ -111,7 +111,6 @@ describe('renderWidgets — tải song song và độc lập', () => {
   });
 
   it('lỗi do người dùng sửa được (WidgetUserError) → hiện đúng thông báo', async () => {
-    const { WidgetUserError } = await import('./dashboard-logic');
     const runner: WidgetRunner = async () => {
       throw new WidgetUserError('Khoảng thời gian quá rộng, hãy thu hẹp lại');
     };

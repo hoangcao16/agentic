@@ -23,7 +23,7 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 - **Task:** Giai đoạn 0 — chạy thử lần đầu (mục 0.B), chia hai chặng:
   - **Chặng 1 — máy Windows, chưa có Docker:** cài Node 22, `pnpm install`, `prisma:generate`, `pnpm build`, `pnpm typecheck`, `pnpm test`. Không cần DB.
   - **Chặng 2 — MacBook có Docker** (sau khi đẩy repo lên git): `pnpm infra:up`, tạo `.env`, `prisma migrate`, chạy API + web.
-- **Trạng thái (2026-12-08):** chặng 1 xong — Node 22, install/build/typecheck/test xanh trên Windows; repo đã đẩy lên https://github.com/hoangcao16/agentic. Việc kế tiếp: chặng 2 trên Mac (clone repo, Docker, `pnpm infra:up`, migrate, chạy API + web).
+- **Trạng thái (2026-12-08, chiều):** chặng 2 gần xong trên Mac — hạ tầng chạy, migration init đã tạo, API + web chạy và đăng nhập được, build/test xanh. Còn: commit `apps/api/prisma/migrations`, chạy lại `pnpm typecheck` toàn repo, nghiệm thu seed (≈ 40.000 giao dịch, `arp_reader` bị từ chối `DELETE`), thử test kết nối datasource với `arp_reader` (không cảnh báo) và `root` (có cảnh báo), ESLint thật.
 - **Lưu ý:**
   - Version package trong các `package.json` là ước lượng; lần cài đầu có thể phải nâng/hạ version.
   - Terminal Windows là Git Bash: dùng `cp`, `rm`, đường dẫn `/`, không dùng `copy`.
@@ -32,6 +32,8 @@ theo bảng phân công trong kế hoạch. Task có ⚠ thuộc vùng nhạy c�
 
 | Ngày | Người / phiên | Đã làm | Dừng ở đâu |
 | --- | --- | --- | --- |
+| 2026-12-08 | Claude + người dùng (Mac) | Chặng 2 của 0.B: Docker, `infra:up`, `.env`, migration init, chạy API + web, đăng nhập được. Build + 201 test xanh; sửa lỗi typecheck ở `dashboard-logic.test.ts` (chỉ đổi cách import, người dùng đồng ý) | Chưa commit migration; chưa xác nhận số dòng seed và quyền `arp_reader`; chưa thử test kết nối datasource (1.A); quyết định giữ hay bỏ `infra/postgres/init.sql` |
+| 2026-12-08 | Claude (phiên phân tích, Mac) | Thêm `scripts/codegraph.py` (đồ thị import, chỉ dùng thư viện chuẩn Python; `--strict` báo lỗi khi có vòng import hoặc web import api/thư viện LLM/DB). Kết quả: 0 vòng import, 0 vi phạm ranh giới; `sql-guard.ts`, `chart-rules.ts`, `question-key.ts` mới chỉ có test import; thư mục `query-engine/executor/` chưa có. Ghi chú: các commit ghi "chưa push" bên dưới đã lên `main` qua PR #4 | Chưa chạy `pnpm install`/test trên Mac (phiên này không có mạng npm); chặng 2 của 0.B vẫn chưa bắt đầu |
 | 2026-12-08 | Claude (phiên khởi tạo) | Dashboard API (mục 1.I), 17 test; render dùng runner giữ chỗ. Commit trên nhánh `projects-datasources`, **chưa push** | Runner thật cần guard + executor; UI cần react-grid-layout |
 | 2026-12-08 | Claude (phiên khởi tạo) | Routing mặc định (mục 0.B): logic chọn model (11 test), endpoint, nút trên trang Cài đặt AI. Commit trên nhánh `projects-datasources`, **chưa push** | Phần còn lại của 0.B là việc chạy tay trên Mac; ESLint cần thêm thư viện |
 | 2026-12-08 | Claude (phiên khởi tạo) | Intent router service (mục 1.E), 12 test. Commit trên nhánh `projects-datasources`, **chưa push** | Chưa gọi model thật (cần API key); chưa có endpoint hỏi đáp (mục 1.G) |
@@ -85,14 +87,15 @@ Chặng 1 — Windows, không cần Docker:
 
 Chặng 2 — MacBook có Docker:
 
-- [ ] Clone repo, cài Node 22, pnpm, Docker Desktop; `pnpm install`
+- [x] Clone repo, cài Node 22, pnpm, Docker Desktop; `pnpm install` — 2026-12-08
 - [ ] `pnpm infra:up`; kiểm tra seed:
   - Nghiệm thu: `SELECT COUNT(*) FROM transactions` ≈ 40.000; đăng nhập bằng `arp_reader` mà chạy `DELETE` thì bị từ chối
-- [ ] Tạo `apps/api/.env` từ `.env.example`, điền `MASTER_KEY`, `JWT_SECRET`
+- [x] Tạo `apps/api/.env` từ `.env.example`, điền `MASTER_KEY`, `JWT_SECRET`
 - [ ] `pnpm --filter @arp/api prisma migrate dev --name init`; commit thư mục `prisma/migrations`
+  - ⚠ Đã tạo migration `20261208051414_init` (16 bảng + `CREATE EXTENSION vector`), **chưa commit**. Lần đầu bị drift: `infra/postgres/init.sql` tạo sẵn extension `vector` nên Prisma đòi reset (và qua `pnpm --filter exec` thì không hỏi được, thoát mã 130). Cách xử lý: `DROP EXTENSION vector;` trên DB trống rồi migrate lại. Cần quyết: bỏ `init.sql` vì migration đã tự tạo extension
   - Nghiệm thu: 16 bảng trong PostgreSQL, extension `vector` đã bật
-- [ ] `pnpm build && pnpm typecheck && pnpm test` xanh toàn repo
-- [ ] Chạy API và web; đăng nhập bằng email trong `DEV_ADMIN_EMAILS`, vào được trang Cài đặt AI
+- [x] `pnpm build && pnpm typecheck && pnpm test` xanh toàn repo — build + test xanh (API 195 test, semantic-schema 6); typecheck hỏng ở `dashboard-logic.test.ts` (`await import('./dashboard-logic')` thiếu đuôi `.js` với `node16`), đã sửa thành import tĩnh với sự đồng ý của người dùng, `tsc` API xanh. Chạy lại `pnpm typecheck` toàn repo để xác nhận
+- [x] Chạy API và web; đăng nhập bằng email trong `DEV_ADMIN_EMAILS`, vào được trang Cài đặt AI
 - [ ] Thêm ESLint thật (hiện `lint` chỉ chạy `tsc`)
 - [x] Routing mặc định cho 6 task theo bảng trong kế hoạch — làm thành nút "Áp dụng routing mặc định" trên trang Cài đặt AI thay cho script (không cần chạy tay, không cần thêm thư viện): `apps/api/src/ai/default-routing.ts` (11 test) + `POST /admin/task-routing/apply-defaults`. Model rẻ nhất của tier gợi ý, tối đa 2 dự phòng ưu tiên khác provider; mặc định không ghi đè task đã cấu hình; cảnh báo khi thiếu tier hoặc chỉ có một provider
 - [x] UI Cài đặt AI: quản lý model (tier, giá) và routing theo task — `apps/web/src/app/settings/` (3 phần: provider, model, routing); contracts thêm `AiModelView`, `TASK_DEFAULT_TIER`; API trả giá dạng số (3 test)
